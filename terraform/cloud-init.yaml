@@ -1,0 +1,74 @@
+#cloud-config
+package_update: true
+package_upgrade: true
+packages:
+  - nginx
+  - python3-pip
+  - python3-venv
+  - libpq-dev
+
+write_files:
+  - path: /opt/webapp/app.py
+    content: |
+      from flask import Flask, jsonify
+      import socket
+      import os
+
+      app = Flask(__name__)
+
+      @app.route('/')
+      def index():
+          return jsonify({
+              "status": "online",
+              "architecture": "Azure Well-Architected 3-Tier",
+              "instance_hostname": socket.gethostname(),
+              "database_private_fqdn": os.environ.get("DB_HOST", "Not configured")
+          })
+
+      @app.route('/health')
+      def health():
+          return "OK", 200
+
+      if __name__ == '__main__':
+          app.run(host='0.0.0.0', port=8000)
+
+  - path: /etc/systemd/system/webapp.service
+    content: |
+      [Unit]
+      Description=Gunicorn instance serving Flask WebApp
+      After=network.target
+
+      [Service]
+      User=www-data
+      Group=www-data
+      WorkingDirectory=/opt/webapp
+      Environment="PATH=/opt/webapp/venv/bin"
+      Environment="DB_HOST=${db_host}"
+      ExecStart=/opt/webapp/venv/bin/gunicorn --workers 2 --bind 127.0.0.1:8000 app:app
+      Restart=always
+
+      [Install]
+      WantedBy=multi-user.target
+
+  - path: /etc/nginx/sites-available/webapp
+    content: |
+      server {
+          listen 80;
+          server_name _;
+
+          location / {
+              proxy_pass http://127.0.0.1:8000;
+              proxy_set_header Host $host;
+              proxy_set_header X-Real-IP $remote_addr;
+          }
+      }
+
+runcmd:
+  - python3 -m venv /opt/webapp/venv
+  - /opt/webapp/venv/bin/pip install flask gunicorn psycopg2-binary
+  - chown -R www-data:www-data /opt/webapp
+  - rm -f /etc/nginx/sites-enabled/default
+  - ln -s /etc/nginx/sites-available/webapp /etc/nginx/sites-enabled/
+  - systemctl daemon-reload
+  - systemctl enable webapp nginx
+  - systemctl restart webapp nginx

@@ -1,0 +1,8 @@
+# Fichiers locaux Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+crash.log
+*.tfvars
+!terraform.tfvars.example
+.terraform.lock.hcl

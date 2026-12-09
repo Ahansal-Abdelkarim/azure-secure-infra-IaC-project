@@ -1,0 +1,19 @@
+azure-secure-infra-iac/
+├── .github/
+│   └── workflows/
+│       └── terraform-check.yml   # (Optionnel) Pipeline CI/CD pour valider le code
+├── docs/
+│   └── architecture-diagram.png  # Votre schéma Draw.io exporté en haute qualité
+├── terraform/
+│   ├── providers.tf              # Configuration du fournisseur Azure (azurerm) et versions
+│   ├── variables.tf              # Déclaration des variables (région, plages IP, tags)
+│   ├── terraform.tfvars.example  # Modèle de valeurs (sans données sensibles)
+│   ├── main.tf                   # Groupe de ressources (Resource Group)
+│   ├── network.tf                # VNet, Subnets (dont délégation DB) et NSG
+│   ├── loadbalancer.tf           # IP Publique Standard, Load Balancer et NAT Gateway
+│   ├── compute.tf                # Virtual Machine Scale Set (VMSS) Linux
+│   ├── cloud-init.yaml           # Script d'installation automatique Nginx / Flask / Gunicorn
+│   ├── database.tf               # Azure Database for PostgreSQL + Private DNS Zone
+│   └── outputs.tf                # Affichage de l'IP du Load Balancer et du FQDN privé DB
+├── .gitignore                    # Protection des fichiers d'état (.tfstate) et secrets (.tfvars)
+└── README.md                     # Documentation principale du projet
